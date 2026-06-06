@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة حروف نواف</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&family=Amiri:wght@700&display=swap');
+
+        :root {
+            --green:        #5A9367;
+            --green-dark:   #3d6b48;
+            --green-light:  #7ab88a;
+            --orange:       #D9946C;
+            --orange-dark:  #b8714a;
+            --orange-light: #f0b899;
+            --bg-black:     #000000;
+            --game-bg:      #f2f2ee;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: var(--bg-black);
+            color: #fff;
+            font-family: 'Tajawal', Arial, sans-serif;
+            overflow: hidden;
+            padding: 12px;
+        }
+
+        /* ============================================================
+           FALLING LETTERS
+        ============================================================ */
+        .falling-letters {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+        .falling-letter {
+            position: absolute;
+            font-weight: bold;
+            opacity: 0.5;
+            animation: fall linear infinite;
+            user-select: none;
+        }
+        .falling-letter.green  { color: var(--green); }
+        .falling-letter.orange { color: var(--orange); }
+        @keyframes fall {
+            0%   { transform: translateY(-8vh) rotate(0deg); }
+            100% { transform: translateY(108vh) rotate(360deg); }
+        }
+
+        /* ============================================================
+           MAIN LAYOUT
+           Left: game wrapper (bigger) + 3 buttons
+           Right: picture upload box (top) + large camera (bottom)
+        ============================================================ */
+        .main-layout {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 36px;
+            width: 100%;
+            max-width: 1350px;
+            align-items: center;
+            z-index: 10;
+            position: relative;
+        }
+
+        /* ============================================================
+           LEFT SECTION
+        ============================================================ */
+        .left-section {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            align-items: center;
+        }
+
+        /* ============================================================
+           GAME WRAPPER — camera-style frame (green top/bottom, orange sides)
+           Made bigger with more padding
+        ============================================================ */
+        .game-wrapper {
+            background-color: var(--game-bg);
+            padding: 22px 42px 36px 42px;
+            text-align: center;
+            position: relative;
+            border-top:    9px solid var(--green);
+            border-bottom: 9px solid var(--green);
+            border-right:  9px solid var(--orange);
+            border-left:   9px solid var(--orange);
+            animation: gameFrameWobble 4s ease-in-out infinite;
+            transition: transform 0.15s ease;
+        }
+
+        @keyframes gameFrameWobble {
+            0%,100% {
+                border-radius: 10px 16px 12px 14px / 14px 10px 16px 12px;
+                border-top-color:    var(--green);
+                border-bottom-color: var(--green-light);
+                border-right-color:  var(--orange);
+                border-left-color:   var(--orange-dark);
+            }
+            25% {
+                border-radius: 16px 10px 14px 12px / 12px 14px 10px 16px;
+                border-top-color:    var(--green-light);
+                border-bottom-color: var(--green-dark);
+                border-right-color:  var(--orange-dark);
+                border-left-color:   var(--orange-light);
+            }
+            50% {
+                border-radius: 12px 14px 10px 16px / 16px 12px 14px 10px;
+                border-top-color:    var(--green-dark);
+                border-bottom-color: var(--green);
+                border-right-color:  var(--orange-light);
+                border-left-color:   var(--orange);
+            }
+            75% {
+                border-radius: 14px 12px 16px 10px / 10px 16px 12px 14px;
+                border-top-color:    var(--green);
+                border-bottom-color: var(--green-light);
+                border-right-color:  var(--orange);
+                border-left-color:   var(--orange-dark);
+            }
+        }
+        .game-wrapper:hover { animation-duration: 1.4s; }
+
+        /* Corner accents */
+        .game-wrapper::before {
+            content: '';
+            position: absolute;
+            width: 18px; height: 18px;
+            top: -2px; right: -2px;
+            background: var(--orange);
+            clip-path: polygon(0 0, 100% 0, 100% 100%);
+            z-index: 3;
+        }
+        .game-wrapper::after {
+            content: '';
+            position: absolute;
+            width: 18px; height: 18px;
+            bottom: -2px; left: -2px;
+            background: var(--green);
+            clip-path: polygon(0 0, 0 100%, 100% 100%);
+            z-index: 3;
+        }
+
+        /* ============================================================
+           GAME TITLE
+        ============================================================ */
+        .game-title {
+            margin: 0 0 16px 0;
+            font-size: clamp(1.7rem, 2.8vw, 2.6rem);
+            font-family: 'Amiri', 'Tajawal', serif;
+            letter-spacing: 1px;
+            line-height: 1.2;
+            background: linear-gradient(90deg, #1a1a1a 0%, #3d6b48 40%, #b8714a 60%, #1a1a1a 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: titleShimmer 4s linear infinite;
+        }
+        @keyframes titleShimmer {
+            0%   { background-position: 200% center; }
+            100% { background-position: -200% center; }
+        }
+
+        /* ============================================================
+           SCORE DISPLAY
+        ============================================================ */
+        .score-display {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 12px;
+        }
+        .score-pill {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 16px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: bold;
+            animation: pillWobble 3s ease-in-out infinite;
+        }
+        .score-pill.gpill { background: var(--green);  color: #fff; }
+        .score-pill.opill { background: var(--orange); color: #fff; }
+        @keyframes pillWobble {
+            0%,100% { border-radius: 999px; }
+            50%      { border-radius: 14px 999px 999px 14px; }
+        }
+
+        /* ============================================================
+           HEX GRID — bigger hexes, proper honeycomb
+        ============================================================ */
+        .grid {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            position: relative;
+            margin: 0 auto;
+            width: fit-content;
+        }
+
+        .hex-row {
+            display: flex;
+            flex-direction: row;
+            margin-bottom: -15px;
+        }
+
+        /* Even rows (index 1,3) shift right in RTL */
+        .hex-row.offset {
+            padding-right: 38px;
+        }
+
+        /* Bigger hexes */
+        .hex {
+            position: relative;
+            width: 72px;
+            height: 83px;
+            margin: 0 2px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            background: linear-gradient(160deg, #ffffff 0%, #e6e6e0 100%);
+            color: #1a1a1a;
+            user-select: none;
+            transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1),
+                        filter 0.18s ease;
+            font-family: 'Amiri', 'Tajawal', serif;
+        }
+        .hex::before {
+            content: '';
+            position: absolute;
+            inset: 4px;
+            background: linear-gradient(160deg, #ffffff 0%, #f5f5f0 100%);
+            clip-path: polygon(50% 4%, 96% 27%, 96% 73%, 50% 96%, 4% 73%, 4% 27%);
+            z-index: 0;
+        }
+        .hex .letter {
+            position: relative;
+            z-index: 2;
+            line-height: 1;
+        }
+        .hex:hover {
+            transform: scale(1.13) translateY(-3px);
+            filter: drop-shadow(0 5px 12px rgba(0,0,0,0.4));
+            z-index: 20;
+        }
+        .hex:active { transform: scale(0.92); }
+
+        /* Color states */
+        .hex.state-yellow { background: linear-gradient(160deg, #ffe57a, #FFC107); }
+        .hex.state-yellow::before { background: linear-gradient(160deg, #FFC107, #e6ac00); }
+        .hex.state-yellow .letter { color: #fff; }
+
+        .hex.state-green { background: linear-gradient(160deg, var(--green-light), var(--green)); }
+        .hex.state-green::before { background: linear-gradient(160deg, var(--green), var(--green-dark)); }
+        .hex.state-green .letter { color: #fff; }
+        .hex.state-green { filter: drop-shadow(0 0 5px rgba(90,147,103,0.6)); }
+
+        .hex.state-orange { background: linear-gradient(160deg, var(--orange-light), var(--orange)); }
+        .hex.state-orange::before { background: linear-gradient(160deg, var(--orange), var(--orange-dark)); }
+        .hex.state-orange .letter { color: #fff; }
+        .hex.state-orange { filter: drop-shadow(0 0 5px rgba(217,148,108,0.6)); }
+
+        /* ============================================================
+           BUTTON ROW — 3 buttons: مبروك | تغيير | إعادة تعيين
+        ============================================================ */
+        .button-row {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            gap: 10px;
+        }
+
+        .game-btn {
+            padding: 11px 20px;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-family: 'Tajawal', Arial, sans-serif;
+            font-weight: bold;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s cubic-bezier(0.34,1.56,0.64,1),
+                        filter 0.2s ease, box-shadow 0.2s ease;
+            flex: 1;
+        }
+        .party-btn  { background: var(--orange); animation: btnW1 3.5s ease-in-out infinite; }
+        .next-btn   { background: var(--green);  animation: btnW2 4s   ease-in-out infinite; }
+        .reset-btn  {
+            background: #333;
+            animation: btnW3 4.5s ease-in-out infinite;
+            border: 2px solid #555;
+        }
+
+        @keyframes btnW1 {
+            0%,100% { border-radius: 8px 12px 6px 10px / 10px 6px 12px 8px; }
+            33%     { border-radius: 12px 6px 10px 8px / 8px 10px 6px 12px; }
+            66%     { border-radius: 6px 10px 12px 6px / 12px 8px 10px 6px; }
+        }
+        @keyframes btnW2 {
+            0%,100% { border-radius: 10px 6px 12px 8px / 8px 12px 6px 10px; }
+            33%     { border-radius: 6px 12px 8px 10px / 10px 8px 12px 6px; }
+            66%     { border-radius: 12px 8px 6px 12px / 6px 10px 8px 12px; }
+        }
+        @keyframes btnW3 {
+            0%,100% { border-radius: 8px 10px 12px 6px / 12px 6px 10px 8px; }
+            33%     { border-radius: 10px 8px 6px 12px / 6px 12px 8px 10px; }
+            66%     { border-radius: 6px 12px 10px 8px / 10px 8px 12px 6px; }
+        }
+        .game-btn:hover {
+            transform: scale(1.07) rotate(-0.8deg);
+            filter: brightness(1.15);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+        }
+        .game-btn:active { transform: scale(0.93); }
+
+        .reset-btn:hover { background: #444; border-color: #888; }
+
+        /* Ripple on buttons */
+        .btn-ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.32);
+            width: 8px; height: 8px;
+            pointer-events: none;
+            animation: btnRippleAnim 0.6s ease-out forwards;
+        }
+        @keyframes btnRippleAnim { to { transform: scale(24); opacity: 0; } }
+
+        /* ============================================================
+           RIGHT SECTION
+           Top: single small orange picture-upload box
+           Bottom: large camera box
+        ============================================================ */
+        .right-section {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            width: 100%;
+            align-items: flex-start;
+        }
+
+        /* Camera box stretches full width, picture box stays square */
+        .right-section .box-camera-large {
+            align-self: stretch;
+        }
+
+        /* ============================================================
+           PICTURE UPLOAD BOX — small, top of right section, orange frame
+        ============================================================ */
+        .box-picture {
+            width: 200px;
+            height: 200px;
+            background: #000;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            /* Orange frame all around, wobbly — square for QR code */
+            border: 9px solid var(--orange);
+            animation: picBoxWobble 4s ease-in-out infinite;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.15s ease, filter 0.2s ease;
+            flex-shrink: 0;
+            align-self: flex-start;
+        }
+        @keyframes picBoxWobble {
+            0%,100% { border-radius: 10px 16px 12px 14px / 14px 10px 16px 12px; border-color: var(--orange); }
+            25%     { border-radius: 14px 10px 16px 12px / 12px 16px 10px 14px; border-color: var(--orange-light); }
+            50%     { border-radius: 12px 14px 10px 16px / 16px 12px 14px 10px; border-color: var(--orange-dark); }
+            75%     { border-radius: 16px 12px 14px 10px / 10px 14px 12px 16px; border-color: var(--orange); }
+        }
+        .box-picture:hover {
+            animation-duration: 1.2s;
+            filter: drop-shadow(0 0 14px rgba(217,148,108,0.65));
+        }
+
+        /* Upload placeholder */
+        .pic-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: rgba(255,255,255,0.5);
+            font-size: 0.88rem;
+            text-align: center;
+            pointer-events: none;
+        }
+        .pic-placeholder .icon {
+            font-size: 2rem;
+            animation: iconPulse 2.5s ease-in-out infinite;
+        }
+        @keyframes iconPulse {
+            0%,100% { transform: scale(1); opacity: 0.6; }
+            50%      { transform: scale(1.12); opacity: 0.95; }
+        }
+
+        /* Hover overlay hint */
+        .upload-hint {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(217,148,108,0.15);
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            color: var(--orange-light);
+            font-size: 0.9rem;
+            font-weight: bold;
+            pointer-events: none;
+        }
+        .box-picture:hover .upload-hint { opacity: 1; }
+
+        /* Drag over */
+        .box-picture.drag-over { border-color: var(--green) !important; background: rgba(90,147,103,0.1); }
+
+        #uploadedImage {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            display: none;
+        }
+
+        /* ============================================================
+           LARGE CAMERA BOX — game-style frame (orange right / green left)
+        ============================================================ */
+        .box-camera-large {
+            width: 100%;
+            height: 340px;
+            background: #000;
+            overflow: hidden;
+            position: relative;
+            border-right:  14px solid var(--orange);
+            border-left:   14px solid var(--green);
+            border-top:    7px solid #111;
+            border-bottom: 7px solid #111;
+            animation: cameraLargeWobble 5s ease-in-out infinite;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.15s ease;
+        }
+        @keyframes cameraLargeWobble {
+            0%,100% {
+                border-radius: 10px 16px 12px 14px / 14px 10px 16px 12px;
+                border-right-width: 14px; border-left-width: 14px;
+            }
+            20% {
+                border-radius: 14px 10px 16px 12px / 12px 16px 10px 14px;
+                border-right-width: 16px; border-left-width: 12px;
+            }
+            40% {
+                border-radius: 12px 16px 10px 14px / 16px 12px 14px 10px;
+                border-right-width: 12px; border-left-width: 16px;
+            }
+            60% {
+                border-radius: 16px 12px 14px 10px / 10px 14px 12px 16px;
+                border-right-width: 15px; border-left-width: 13px;
+            }
+            80% {
+                border-radius: 10px 14px 16px 12px / 16px 10px 12px 14px;
+                border-right-width: 13px; border-left-width: 15px;
+            }
+        }
+        .box-camera-large:hover {
+            animation-duration: 1.5s;
+            filter: drop-shadow(0 0 14px rgba(90,147,103,0.5));
+        }
+
+        /* Camera placeholder */
+        .cam-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: rgba(255,255,255,0.4);
+            font-size: 0.88rem;
+            text-align: center;
+        }
+        .cam-placeholder .icon { font-size: 2rem; animation: iconPulse 2.5s ease-in-out infinite; }
+
+        /* Live dot */
+        .live-dot {
+            position: absolute;
+            top: 9px; right: 9px;
+            width: 11px; height: 11px;
+            border-radius: 50%;
+            background: #333;
+            z-index: 5;
+        }
+        .live-dot.live {
+            background: #ff3333;
+            animation: liveBlink 1.5s ease-in-out infinite;
+        }
+        @keyframes liveBlink {
+            0%,100% { opacity: 1; box-shadow: 0 0 7px #ff3333; }
+            50%      { opacity: 0.3; box-shadow: none; }
+        }
+
+        /* Camera video */
+        .cam-video {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            display: none;
+            transform: scaleX(-1);
+        }
+
+        /* Mouse tilt for boxes */
+        .box-picture, .box-camera-large {
+            perspective: 700px;
+        }
+
+        /* ============================================================
+           ANIMATIONS
+        ============================================================ */
+        @keyframes letterPopIn {
+            0%   { transform: scale(0) rotate(-18deg); opacity: 0; }
+            60%  { transform: scale(1.18) rotate(3deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        @keyframes hexPulse {
+            0%   { transform: scale(0); opacity: 1; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+        @keyframes hexExplode {
+            0%   { transform: scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: scale(3.2) rotate(360deg); opacity: 0; }
+        }
+        @keyframes confettiFall {
+            0%   { transform: translateY(-10vh) rotate(0deg) scale(1); opacity: 1; }
+            100% { transform: translateY(112vh) rotate(720deg) scale(0.4); opacity: 0; }
+        }
+        @keyframes particleBurst {
+            0%   { transform: translate(0,0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+        }
+        @keyframes trailUp {
+            0%   { transform: translateY(0) scale(1.2); opacity: 0.9; }
+            100% { transform: translateY(-46px) scale(0.3); opacity: 0; }
+        }
+        @keyframes resetFlash {
+            0%   { background-color: var(--game-bg); }
+            30%  { background-color: #e0ffe8; }
+            100% { background-color: var(--game-bg); }
+        }
+
+        .confetti-piece {
+            position: fixed;
+            pointer-events: none;
+            animation: confettiFall linear forwards;
+            z-index: 9999;
+        }
+        .particle-dot {
+            position: fixed;
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1000;
+            animation: particleBurst 0.75s ease-out forwards;
+        }
+        .letter-trail {
+            position: fixed;
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 9997;
+            animation: trailUp 0.75s ease-out forwards;
+            font-family: 'Amiri', serif;
+        }
+
+        /* SVG filter */
+        .svg-hidden { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+        /* ============================================================
+           RESPONSIVE
+        ============================================================ */
+        @media (max-width: 920px) {
+            body { overflow-y: auto; }
+            .main-layout { grid-template-columns: 1fr; gap: 18px; }
+            .left-section { width: 100%; }
+            .grid { margin: 0 auto; }
+            .box-picture { width: 140px; height: 140px; }
+            .box-camera-large { height: 220px; }
+            .hex { width: 60px; height: 69px; font-size: 24px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<svg class="svg-hidden" aria-hidden="true">
+    <defs>
+        <filter id="wobble-filter">
+            <feTurbulence id="wobbleTurb" type="turbulence"
+                baseFrequency="0.015 0.025" numOctaves="3" seed="2" result="noise"/>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="6"
+                xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+    </defs>
+</svg>
+
+<div class="falling-letters" id="fallingLetters" aria-hidden="true"></div>
+
+<div class="main-layout">
+
+    <!-- ====== LEFT: GAME ====== -->
+    <div class="left-section">
+
+        <div class="game-wrapper" id="gameWrapper">
+            <h1 class="game-title">لعبة حروف نواف</h1>
+
+            <div class="score-display">
+                <div class="score-pill gpill">🟢 <span id="greenCount">0</span></div>
+                <div class="score-pill opill">🟠 <span id="orangeCount">0</span></div>
+            </div>
+
+            <div class="grid" id="grid"></div>
+        </div>
+
+        <!-- 3 Buttons: مبروك | تغيير الخلية | إعادة تعيين -->
+        <div class="button-row">
+            <button class="game-btn party-btn" id="partyBtn" aria-label="Celebrate">مبروك!</button>
+            <button class="game-btn next-btn"  id="nextBtn"  aria-label="Shuffle">تغيير الخلية</button>
+            <button class="game-btn reset-btn" id="resetBtn" aria-label="Reset">🔄 إعادة تعيين</button>
+        </div>
+
+    </div>
+
+    <!-- ====== RIGHT: BOXES ====== -->
+    <div class="right-section">
+
+        <!-- Single square orange picture-upload box (QR code size) -->
+        <div class="box-picture" id="pictureBox" role="button" tabindex="0"
+             aria-label="Click or drag to upload a QR code or picture">
+            <div class="upload-hint">📁 رفع صورة</div>
+            <div class="pic-placeholder" id="picPlaceholder">
+                <span class="icon">📷</span>
+                <span>اضغط لإضافة QR</span>
+                <span style="font-size:0.73rem;color:rgba(255,255,255,0.28);">(Click to add QR code)</span>
+            </div>
+            <img id="uploadedImage" alt="Uploaded picture" width="200" height="200" loading="lazy">
+            <input type="file" id="imageInput" accept="image/*" style="display:none;" aria-hidden="true">
+        </div>
+
+        <!-- Large camera box -->
+        <div class="box-camera-large" id="cameraLarge" aria-label="Live camera">
+            <div class="live-dot" id="liveDot" aria-hidden="true"></div>
+            <div class="cam-placeholder" id="camPlaceholder">
+                <span class="icon">🎥</span>
+                <span>جاري تحميل الكاميرا...</span>
+                <span style="font-size:0.73rem;color:rgba(255,255,255,0.25);">Loading camera...</span>
+            </div>
+            <video class="cam-video" id="camVideo" autoplay playsinline muted
+                   aria-label="Live camera feed"></video>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    /* ===== DATA ===== */
+    const LETTERS = [
+        'أ','ب','ت','ث','ج',
+        'ح','خ','د','ذ','ر',
+        'ز','س','ش','ص','ض',
+        'ط','ظ','ع','غ','ف',
+        'ق','ك','ل','م','ن'
+    ];
+
+    /* ===== DOM ===== */
+    const gridEl        = document.getElementById('grid');
+    const nextBtn       = document.getElementById('nextBtn');
+    const partyBtn      = document.getElementById('partyBtn');
+    const resetBtn      = document.getElementById('resetBtn');
+    const fallingEl     = document.getElementById('fallingLetters');
+    const greenCountEl  = document.getElementById('greenCount');
+    const orangeCountEl = document.getElementById('orangeCount');
+    const camVideo      = document.getElementById('camVideo');
+    const camPlaceholder= document.getElementById('camPlaceholder');
+    const liveDot       = document.getElementById('liveDot');
+    const pictureBox    = document.getElementById('pictureBox');
+    const imageInput    = document.getElementById('imageInput');
+    const uploadedImage = document.getElementById('uploadedImage');
+    const picPlaceholder= document.getElementById('picPlaceholder');
+    const wobbleTurb    = document.getElementById('wobbleTurb');
+    const gameWrapper   = document.getElementById('gameWrapper');
+    const cameraLarge   = document.getElementById('cameraLarge');
+
+    /* ===== STATE ===== */
+    let hexEls    = [];
+    let isParty   = false;
+    let partyTimer= null;
+    let turbPhase = 0;
+
+    /* ===== TURBULENCE ===== */
+    (function animTurb() {
+        if (!wobbleTurb) return;
+        turbPhase += 0.007;
+        const bf1 = 0.015 + Math.sin(turbPhase) * 0.006;
+        const bf2 = 0.025 + Math.cos(turbPhase * 1.3) * 0.008;
+        wobbleTurb.setAttribute('baseFrequency', `${bf1.toFixed(4)} ${bf2.toFixed(4)}`);
+        wobbleTurb.setAttribute('seed', Math.floor(Math.abs(Math.sin(turbPhase * 0.5)) * 100));
+        requestAnimationFrame(animTurb);
+    })();
+
+    /* ===== CAMERA ===== */
+    (async function startCamera() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
+            });
+            camVideo.srcObject = stream;
+            camVideo.onloadedmetadata = () => {
+                camVideo.play();
+                camVideo.style.display = 'block';
+                camPlaceholder.style.display = 'none';
+                liveDot.classList.add('live');
+            };
+        } catch (e) {
+            camPlaceholder.innerHTML = `
+                <div class="cam-placeholder">
+                    <span class="icon">🚫</span>
+                    <span style="color:#ff6666;">تعذر الوصول للكاميرا</span>
+                    <span style="font-size:0.72rem;color:rgba(255,255,255,0.28);">Camera access denied</span>
+                </div>`;
+        }
+    })();
+
+    /* ===== PICTURE UPLOAD ===== */
+    pictureBox.addEventListener('click', () => imageInput.click());
+    pictureBox.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') imageInput.click();
+    });
+    pictureBox.addEventListener('dragover', e => {
+        e.preventDefault();
+        pictureBox.classList.add('drag-over');
+    });
+    pictureBox.addEventListener('dragleave', () => pictureBox.classList.remove('drag-over'));
+    pictureBox.addEventListener('drop', e => {
+        e.preventDefault();
+        pictureBox.classList.remove('drag-over');
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith('image/')) loadImageFile(file);
+    });
+    imageInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) loadImageFile(this.files[0]);
+    });
+
+    function loadImageFile(file) {
+        const reader = new FileReader();
+        reader.onload = ev => {
+            uploadedImage.src = ev.target.result;
+            uploadedImage.style.display = 'block';
+            uploadedImage.style.opacity = '0';
+            uploadedImage.style.transform = 'scale(0.9)';
+            uploadedImage.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+            picPlaceholder.style.display = 'none';
+            setTimeout(() => {
+                uploadedImage.style.opacity = '1';
+                uploadedImage.style.transform = 'scale(1)';
+            }, 40);
+        };
+        reader.readAsDataURL(file);
+    }
+
+    /* ===== MOUSE TILT ===== */
+    [pictureBox, cameraLarge, gameWrapper].forEach(el => {
+        el.addEventListener('mousemove', e => {
+            const r  = el.getBoundingClientRect();
+            const dx = (e.clientX - r.left - r.width  / 2) / (r.width  / 2);
+            const dy = (e.clientY - r.top  - r.height / 2) / (r.height / 2);
+            el.style.transform = `perspective(800px) rotateX(${-dy * 3}deg) rotateY(${dx * 3}deg)`;
+        });
+        el.addEventListener('mouseleave', () => { el.style.transform = ''; });
+    });
+
+    /* ===== BUILD GRID ===== */
+    function buildGrid(letters) {
+        gridEl.innerHTML = '';
+        hexEls = [];
+        for (let r = 0; r < 5; r++) {
+            const row = document.createElement('div');
+            row.classList.add('hex-row');
+            if (r % 2 === 1) row.classList.add('offset');
+            for (let c = 0; c < 5; c++) {
+                const idx = r * 5 + c;
+                const hex = makeHex(letters[idx] || '', idx);
+                row.appendChild(hex);
+                hexEls.push(hex);
+            }
+            gridEl.appendChild(row);
+        }
+        updateScore();
+    }
+
+    function makeHex(letter, idx) {
+        const hex = document.createElement('div');
+        hex.classList.add('hex');
+        hex.setAttribute('role', 'button');
+        hex.setAttribute('tabindex', '0');
+        hex.setAttribute('aria-label', `حرف ${letter}`);
+
+        const span = document.createElement('span');
+        span.classList.add('letter');
+        span.textContent = letter;
+        span.style.opacity = '0';
+        hex.appendChild(span);
+
+        setTimeout(() => {
+            span.style.opacity = '1';
+            span.style.animation = 'letterPopIn 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards';
+        }, 60 + idx * 32);
+
+        hex.addEventListener('click', e => onHexClick(hex));
+        hex.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onHexClick(hex); }
+        });
+        return hex;
+    }
+
+    function onHexClick(hex) {
+        spawnRipple(hex);
+        spawnTrail(hex);
+        cycleColor(hex);
+        updateScore();
+    }
+
+    function cycleColor(hex) {
+        const states = ['state-yellow', 'state-green', 'state-orange'];
+        const cur = states.find(s => hex.classList.contains(s)) || null;
+        hex.classList.remove(...states);
+        if (!cur)                     hex.classList.add('state-yellow');
+        else if (cur === 'state-yellow') hex.classList.add('state-green');
+        else if (cur === 'state-green')  hex.classList.add('state-orange');
+        // state-orange → default (no class)
+    }
+
+    /* ===== RESET ===== */
+    function resetGame() {
+        addBtnRipple(resetBtn);
+        // Remove all color states from every hex
+        hexEls.forEach((hex, i) => {
+            setTimeout(() => {
+                hex.classList.remove('state-yellow', 'state-green', 'state-orange');
+                // Small bounce animation to confirm reset
+                hex.style.animation = 'none';
+                void hex.offsetWidth;
+                const ltr = hex.querySelector('.letter');
+                if (ltr) {
+                    ltr.style.opacity = '0';
+                    ltr.style.transform = 'scale(0)';
+                    setTimeout(() => {
+                        ltr.style.opacity = '1';
+                        ltr.style.transform = '';
+                        ltr.style.animation = 'letterPopIn 0.35s cubic-bezier(0.34,1.56,0.64,1) forwards';
+                    }, 80);
+                }
+            }, i * 25);
+        });
+
+        // Flash the game wrapper green briefly
+        gameWrapper.style.transition = 'background-color 0.4s ease';
+        gameWrapper.style.backgroundColor = '#e0ffe8';
+        setTimeout(() => {
+            gameWrapper.style.backgroundColor = '';
+            setTimeout(() => { gameWrapper.style.transition = ''; }, 400);
+        }, 500);
+
+        setTimeout(updateScore, hexEls.length * 25 + 100);
+    }
+
+    /* ===== SCORE ===== */
+    function updateScore() {
+        let g = 0, o = 0;
+        hexEls.forEach(h => {
+            if (h.classList.contains('state-green'))  g++;
+            if (h.classList.contains('state-orange')) o++;
+        });
+        greenCountEl.textContent  = g;
+        orangeCountEl.textContent = o;
+    }
+
+    /* ===== RIPPLE ===== */
+    function spawnRipple(hex) {
+        const r = document.createElement('div');
+        r.style.cssText = `position:absolute;border-radius:50%;width:100%;height:100%;
+            background:rgba(255,255,255,0.28);transform:scale(0);opacity:1;
+            animation:hexPulse 0.5s ease-out forwards;pointer-events:none;z-index:5;`;
+        hex.appendChild(r);
+        setTimeout(() => r.remove(), 500);
+    }
+
+    /* ===== TRAIL ===== */
+    function spawnTrail(hex) {
+        const ltr = hex.querySelector('.letter');
+        if (!ltr) return;
+        const rect = hex.getBoundingClientRect();
+        const el   = document.createElement('div');
+        el.classList.add('letter-trail');
+        el.textContent = ltr.textContent;
+        el.style.left  = (rect.left + rect.width / 2 - 12) + 'px';
+        el.style.top   = rect.top + 'px';
+        el.style.fontSize = '24px';
+        el.style.color = hex.classList.contains('state-green')  ? '#5A9367' :
+                          hex.classList.contains('state-orange') ? '#D9946C' :
+                          hex.classList.contains('state-yellow') ? '#FFC107' : '#bbb';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 750);
+    }
+
+    /* ===== SHUFFLE ===== */
+    function shuffle() {
+        addBtnRipple(nextBtn);
+        const shuffled = [...LETTERS].sort(() => Math.random() - 0.5);
+
+        hexEls.forEach((h, i) => {
+            const ltr = h.querySelector('.letter');
+            if (ltr) setTimeout(() => {
+                ltr.style.opacity = '0';
+                ltr.style.transform = 'scale(0) rotate(20deg)';
+            }, i * 14);
+        });
+
+        setTimeout(() => {
+            hexEls.forEach((h, i) => {
+                const ltr = h.querySelector('.letter');
+                if (!ltr) return;
+                ltr.textContent = shuffled[i] || '';
+                ltr.style.transform = '';
+                setTimeout(() => {
+                    ltr.style.opacity = '1';
+                    ltr.style.animation = 'letterPopIn 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards';
+                }, i * 24);
+            });
+        }, 330);
+    }
+
+    function addBtnRipple(btn) {
+        const r = document.createElement('div');
+        r.classList.add('btn-ripple');
+        r.style.left = '50%'; r.style.top = '50%';
+        r.style.marginLeft = '-4px'; r.style.marginTop = '-4px';
+        btn.appendChild(r);
+        setTimeout(() => r.remove(), 600);
+    }
+
+    /* ===== EXPLODE ALL ===== */
+    function explodeAll() {
+        hexEls.forEach((h, i) => {
+            setTimeout(() => {
+                const b = document.createElement('div');
+                b.style.cssText = `position:absolute;inset:0;background:${rndColor()};
+                    clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+                    animation:hexExplode 0.9s ease-out forwards;z-index:50;pointer-events:none;`;
+                h.appendChild(b);
+                h.style.visibility = 'hidden';
+                setTimeout(() => { b.remove(); h.style.visibility = 'visible'; }, 900);
+                const rect = h.getBoundingClientRect();
+                spawnParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, 5);
+            }, i * 72);
+        });
+    }
+
+    /* ===== PARTICLES ===== */
+    function spawnParticles(x, y, n = 8) {
+        for (let i = 0; i < n; i++) {
+            const p = document.createElement('div');
+            p.classList.add('particle-dot');
+            const a = (i / n) * Math.PI * 2;
+            const d = 35 + Math.random() * 55;
+            p.style.left = x + 'px'; p.style.top = y + 'px';
+            p.style.background = rndColor();
+            p.style.setProperty('--dx', `${Math.cos(a) * d}px`);
+            p.style.setProperty('--dy', `${Math.sin(a) * d}px`);
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 750);
+        }
+    }
+
+    /* ===== CONFETTI ===== */
+    function makeConfetti(n = 120) {
+        const cols = ['#D9946C','#5A9367','#FFC107','#ff4081','#00bcd4','#e91e63','#9c27b0','#4caf50','#2196f3','#FF5722'];
+        for (let i = 0; i < n; i++) {
+            setTimeout(() => {
+                const c = document.createElement('div');
+                c.classList.add('confetti-piece');
+                c.style.left   = Math.random() * 100 + 'vw';
+                c.style.top    = '-20px';
+                c.style.backgroundColor = cols[Math.floor(Math.random() * cols.length)];
+                c.style.width  = (5 + Math.random() * 10) + 'px';
+                c.style.height = (5 + Math.random() * 10) + 'px';
+                c.style.borderRadius = (Math.random() > 0.5 ? 50 : Math.random() * 5) + '%';
+                c.style.animationDuration = (2.5 + Math.random() * 3) + 's';
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 6000);
+            }, i * 17);
+        }
+    }
+
+    /* ===== PARTY ===== */
+    function toggleParty() {
+        isParty = !isParty;
+        addBtnRipple(partyBtn);
+        if (isParty) {
+            partyBtn.style.background = 'linear-gradient(135deg,#9C27B0,#E91E63,#FF5722)';
+            partyBtn.textContent = '🎉 إيقاف!';
+            explodeAll(); makeConfetti(150);
+            partyTimer = setInterval(() => {
+                makeConfetti(50);
+                hexEls.forEach(h => {
+                    if (Math.random() > 0.68) {
+                        const b = document.createElement('div');
+                        b.style.cssText = `position:absolute;inset:0;background:${rndColor()};
+                            clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+                            animation:hexExplode 0.7s ease-out forwards;z-index:50;pointer-events:none;`;
+                        h.appendChild(b);
+                        setTimeout(() => b.remove(), 700);
+                    }
+                });
+            }, 1000);
+        } else {
+            clearInterval(partyTimer);
+            partyBtn.style.background = '';
+            partyBtn.textContent = 'مبروك!';
+        }
+    }
+
+    /* ===== FALLING LETTERS ===== */
+    const allAr = 'أبتثجحخدذرزسشصضطظعغفقكلمنهوي'.split('');
+    function dropLetter() {
+        const el = document.createElement('div');
+        el.classList.add('falling-letter', Math.random() > 0.5 ? 'green' : 'orange');
+        el.textContent = allAr[Math.floor(Math.random() * allAr.length)];
+        const dur  = 9 + Math.random() * 12;
+        const size = 13 + Math.random() * 13;
+        el.style.left = Math.random() * 100 + '%';
+        el.style.top  = `-${size * 1.5}px`;
+        el.style.fontSize = size + 'px';
+        el.style.animationDuration = dur + 's';
+        el.style.animationDelay    = Math.random() + 's';
+        fallingEl.appendChild(el);
+        setTimeout(() => el.remove(), (dur + 2) * 1000);
+    }
+    for (let i = 0; i < 22; i++) setTimeout(dropLetter, Math.random() * 2500);
+    setInterval(dropLetter, 440);
+
+    /* ===== HELPER ===== */
+    function rndColor() {
+        const c = ['#D9946C','#5A9367','#FFC107','#ff4081','#4CAF50','#2196F3','#9C27B0','#FF9800','#00BCD4','#E91E63'];
+        return c[Math.floor(Math.random() * c.length)];
+    }
+
+    /* ===== KEYBOARD ===== */
+    document.addEventListener('keydown', e => {
+        if (e.target.tagName === 'INPUT') return;
+        if (e.code === 'KeyS') shuffle();
+        if (e.code === 'KeyP') toggleParty();
+        if (e.code === 'KeyR') resetGame();
+        if (e.code === 'KeyC') makeConfetti();
+    });
+
+    /* ===== EVENTS ===== */
+    nextBtn.addEventListener('click',  shuffle);
+    partyBtn.addEventListener('click', toggleParty);
+    resetBtn.addEventListener('click', resetGame);
+
+    /* ===== INIT ===== */
+    buildGrid(LETTERS);
+
+});
+</script>
+</body>
+</html>
